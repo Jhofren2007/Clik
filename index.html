@@ -1,84 +1,544 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
-    <title>Juego de Reflejos</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consola de Mini Juegos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #fff;
-            color: #000;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-            flex-direction: column;
+        /* Estilo base para todos los juegos para mantener el tema B&N */
+        #game-container {
+            background-color: #ffffff;
+            color: #000000;
+            font-family: 'Courier New', Courier, monospace;
         }
-        #game-area {
-            width: 500px;
-            height: 500px;
-            border: 2px solid #000;
-            position: relative;
-            cursor: crosshair;
-        }
-        #target {
-            width: 50px;
-            height: 50px;
-            background-color: #000;
-            border-radius: 50%;
-            position: absolute;
-            cursor: pointer;
-        }
-        #info {
-            margin-top: 20px;
-            font-size: 1.5em;
+        /* Estilos específicos que se inyectarán dinámicamente */
+        #game-styles {
+            display: none;
         }
     </style>
 </head>
-<body>
-    <h1>Juego de Reflejos</h1>
-    <div id="game-area">
-        <div id="target"></div>
-    </div>
-    <div id="info">
-        Tiempo: <span id="time">60</span>s | Aciertos: <span id="score">0</span>
-    </div>
+<body class="bg-gray-200 flex flex-col md:flex-row h-screen font-sans">
+
+    <!-- Menú Lateral de Juegos -->
+    <aside class="w-full md:w-64 bg-black text-white p-6 shadow-lg overflow-y-auto">
+        <h1 class="text-2xl font-bold mb-6 border-b-2 border-gray-500 pb-2">🎮 Juegos Retro</h1>
+        <nav id="game-menu" class="space-y-2">
+            <!-- Los botones del menú se generarán aquí -->
+        </nav>
+    </aside>
+
+    <!-- Contenedor Principal del Juego -->
+    <main class="flex-1 flex flex-col items-center justify-center p-4 md:p-8 bg-gray-100">
+        <div id="welcome-screen" class="text-center">
+            <h2 class="text-4xl font-bold text-gray-800 mb-2">Bienvenido a la Consola</h2>
+            <p class="text-gray-600">Selecciona un juego del menú para comenzar.</p>
+        </div>
+        <div id="game-container" class="w-full max-w-4xl h-full max-h-[80vh] bg-white border-4 border-black rounded-lg shadow-2xl hidden flex-col items-center justify-center relative">
+            <!-- El contenido del juego se cargará aquí -->
+        </div>
+    </main>
+
+    <!-- Plantilla de estilos para los juegos -->
+    <style id="game-styles"></style>
 
     <script>
-        const gameArea = document.getElementById('game-area');
-        const target = document.getElementById('target');
-        const timeLeftSpan = document.getElementById('time');
-        const scoreSpan = document.getElementById('score');
+    // --- BASE DE DATOS DE JUEGOS ---
+    const games = [
+        {
+            id: 'reflex-game',
+            title: 'Juego de Reflejos',
+            html: `
+                <h1 class="text-2xl font-bold mb-4 absolute top-4">Juego de Reflejos</h1>
+                <div id="game-area" class="w-[500px] h-[500px] border-2 border-black relative cursor-crosshair bg-white">
+                    <div id="target"></div>
+                </div>
+                <div id="info" class="mt-4 text-xl">
+                    Tiempo: <span id="time">60</span>s | Aciertos: <span id="score">0</span>
+                </div>`,
+            css: `
+                #target { width: 50px; height: 50px; background-color: #000; border-radius: 50%; position: absolute; cursor: pointer; transition: all 0.1s; }`,
+            init: () => {
+                const gameArea = document.getElementById('game-area');
+                const target = document.getElementById('target');
+                const timeLeftSpan = document.getElementById('time');
+                const scoreSpan = document.getElementById('score');
+                let score = 0;
+                let timeLeft = 60;
 
-        let score = 0;
-        let timeLeft = 60;
+                function moveTarget() {
+                    const maxX = gameArea.clientWidth - target.clientWidth;
+                    const maxY = gameArea.clientHeight - target.clientHeight;
+                    target.style.left = Math.floor(Math.random() * maxX) + 'px';
+                    target.style.top = Math.floor(Math.random() * maxY) + 'px';
+                }
 
-        function moveTarget() {
-            const maxX = gameArea.clientWidth - target.clientWidth;
-            const maxY = gameArea.clientHeight - target.clientHeight;
-            const randomX = Math.floor(Math.random() * maxX);
-            const randomY = Math.floor(Math.random() * maxY);
-            target.style.left = randomX + 'px';
-            target.style.top = randomY + 'px';
-        }
+                target.addEventListener('click', () => {
+                    score++;
+                    scoreSpan.textContent = score;
+                    moveTarget();
+                });
 
-        target.addEventListener('click', () => {
-            score++;
-            scoreSpan.textContent = score;
-            moveTarget();
-        });
-
-        const timer = setInterval(() => {
-            timeLeft--;
-            timeLeftSpan.textContent = timeLeft;
-            if (timeLeft <= 0) {
-                clearInterval(timer);
-                alert('¡Juego terminado! Has acertado ' + score + ' clics.');
-                target.style.display = 'none';
+                const timer = setInterval(() => {
+                    timeLeft--;
+                    timeLeftSpan.textContent = timeLeft;
+                    if (timeLeft <= 0) {
+                        showEndScreen({
+                            title: '¡Juego terminado!',
+                            subtitle: `Has acertado ${score} clics.`
+                        });
+                    }
+                }, 1000);
+                activeIntervals.push(timer);
+                moveTarget();
             }
-        }, 1000);
+        },
+        {
+            id: 'avoid-obstacles',
+            title: 'Evita Obstáculos',
+            html: `
+                <h1 class="text-2xl font-bold mb-4 absolute top-4">Evita los Obstáculos</h1>
+                <div id="game-board" class="w-[400px] h-[600px] border-2 border-black relative overflow-hidden bg-white">
+                    <div id="player"></div>
+                </div>
+                <div id="info" class="mt-4 text-xl">Tiempo Sobrevivido: <span id="score">0</span>s</div>`,
+            css: `
+                #player { width: 50px; height: 50px; background-color: #000; position: absolute; bottom: 10px; left: 175px; }
+                .obstacle { width: 50px; height: 20px; background-color: #000; position: absolute; }`,
+            init: () => {
+                const board = document.getElementById('game-board');
+                const player = document.getElementById('player');
+                const scoreSpan = document.getElementById('score');
+                let playerPos = 175;
+                let score = 0;
+                let gameTime = 120;
+                let gameOver = false;
 
-        moveTarget();
+                const keyHandler = e => {
+                    if (gameOver) return;
+                    if (e.key === 'ArrowLeft' && playerPos > 0) playerPos -= 20;
+                    if (e.key === 'ArrowRight' && playerPos < 350) playerPos += 20;
+                    player.style.left = playerPos + 'px';
+                };
+                document.addEventListener('keydown', keyHandler);
+                activeListeners.push({ event: 'keydown', handler: keyHandler });
+
+                function createObstacle() {
+                    if (gameOver) return;
+                    const obstacle = document.createElement('div');
+                    obstacle.classList.add('obstacle');
+                    obstacle.style.left = Math.random() * 350 + 'px';
+                    obstacle.style.top = '-20px';
+                    board.appendChild(obstacle);
+                    let obstaclePos = -20;
+                    const fallInterval = setInterval(() => {
+                        if (gameOver) { clearInterval(fallInterval); return; }
+                        obstaclePos += 5;
+                        obstacle.style.top = obstaclePos + 'px';
+                        if (obstaclePos > 600) { clearInterval(fallInterval); obstacle.remove(); }
+                        const pRect = player.getBoundingClientRect();
+                        const oRect = obstacle.getBoundingClientRect();
+                        if (pRect.left < oRect.right && pRect.right > oRect.left && pRect.top < oRect.bottom && pRect.bottom > oRect.top) {
+                            gameOver = true;
+                            showEndScreen({ title: '¡Has chocado!', subtitle: `Puntuación final: ${score}` });
+                        }
+                    }, 20);
+                    activeIntervals.push(fallInterval);
+                }
+
+                const gameInterval = setInterval(() => {
+                    if (gameOver) return;
+                    score++;
+                    scoreSpan.textContent = score;
+                    if (score >= gameTime) {
+                        gameOver = true;
+                        showEndScreen({ title: '¡Sobreviviste!', subtitle: '¡Has aguantado los 2 minutos!' });
+                    }
+                }, 1000);
+                const obstacleCreator = setInterval(createObstacle, 800);
+                activeIntervals.push(gameInterval, obstacleCreator);
+            }
+        },
+        {
+            id: 'breakout',
+            title: 'Rompe Bloques',
+            html: `
+                <h1 class="text-2xl font-bold mb-4 absolute top-4">Rompe Bloques</h1>
+                <div id="game-container-inner" class="w-[600px] h-[400px] border-2 border-black relative cursor-none">
+                    <div id="paddle"></div>
+                    <div id="ball"></div>
+                </div>
+                <p class="mt-4 text-xl">Tiempo restante: <span id="timer">180</span>s</p>`,
+            css: `
+                #paddle { width: 100px; height: 10px; background-color: #000; position: absolute; bottom: 10px; }
+                #ball { width: 15px; height: 15px; background-color: #000; border-radius: 50%; position: absolute; }
+                .brick { width: 58px; height: 20px; background-color: #000; position: absolute; }`,
+            init: () => {
+                const container = document.getElementById('game-container-inner');
+                const paddle = document.getElementById('paddle');
+                const ball = document.getElementById('ball');
+                const timerSpan = document.getElementById('timer');
+                let ballX = 292, ballY = 370;
+                let dx = 3, dy = -3;
+                let paddleX = 250;
+                let bricks = [];
+                let score = 0;
+                let timeLeft = 180;
+                let animationFrameId;
+
+                for (let r = 0; r < 5; r++) {
+                    for (let c = 0; c < 10; c++) {
+                        const brick = document.createElement('div');
+                        brick.classList.add('brick');
+                        brick.style.top = 30 + r * 22 + 'px';
+                        brick.style.left = 1 + c * 60 + 'px';
+                        container.appendChild(brick);
+                        bricks.push(brick);
+                    }
+                }
+
+                const mouseHandler = e => {
+                    const rect = container.getBoundingClientRect();
+                    paddleX = e.clientX - rect.left - paddle.offsetWidth / 2;
+                    if (paddleX < 0) paddleX = 0;
+                    if (paddleX > container.offsetWidth - paddle.offsetWidth) paddleX = container.offsetWidth - paddle.offsetWidth;
+                    paddle.style.left = paddleX + 'px';
+                };
+                container.addEventListener('mousemove', mouseHandler);
+                
+                function update() {
+                    ballX += dx;
+                    ballY += dy;
+                    if (ballX <= 0 || ballX >= container.offsetWidth - ball.offsetWidth) dx = -dx;
+                    if (ballY <= 0) dy = -dy;
+                    const pRect = paddle.getBoundingClientRect();
+                    const bRect = ball.getBoundingClientRect();
+                    if (bRect.bottom > pRect.top && bRect.left < pRect.right && bRect.right > pRect.left && bRect.top < pRect.bottom) dy = -dy;
+                    if (ballY > container.offsetHeight) {
+                        cancelAnimationFrame(animationFrameId);
+                        showEndScreen({ title: '¡Has perdido!', subtitle: 'La bola se ha caído.' });
+                        return;
+                    }
+                    
+                    bricks.forEach(brick => {
+                        if (brick.parentElement) {
+                            const brickRect = brick.getBoundingClientRect();
+                            if (bRect.right > brickRect.left && bRect.left < brickRect.right && bRect.bottom > brickRect.top && bRect.top < brickRect.bottom) {
+                                dy = -dy;
+                                brick.remove();
+                                score++;
+                                if (score === bricks.length) {
+                                    cancelAnimationFrame(animationFrameId);
+                                    showEndScreen({ title: '¡Has ganado!', subtitle: '¡Rompiste todos los bloques!' });
+                                }
+                            }
+                        }
+                    });
+
+                    ball.style.left = ballX + 'px';
+                    ball.style.top = ballY + 'px';
+                    animationFrameId = requestAnimationFrame(update);
+                }
+                activeAnimationFrames.push(animationFrameId);
+
+                const timerInterval = setInterval(() => { 
+                    timeLeft--; 
+                    timerSpan.textContent = timeLeft; 
+                    if(timeLeft <= 0) {
+                        cancelAnimationFrame(animationFrameId);
+                        showEndScreen({ title: '¡Se acabó el tiempo!', subtitle: `Rompiste ${score} bloques.` });
+                    }
+                }, 1000);
+                activeIntervals.push(timerInterval);
+                update();
+            }
+        },
+        {
+            id: 'snake',
+            title: 'Snake Minimalista',
+            html: `
+                <h1 class="text-2xl font-bold mb-4 absolute top-4">Snake</h1>
+                <div id="game-board" class="w-[400px] h-[400px] border-2 border-black relative bg-white grid grid-cols-20 grid-rows-20"></div>
+                <div class="mt-4 text-xl">Puntuación: <span id="score">1</span> | Tiempo: <span id="timer">180</span>s</div>`,
+            css: `
+                #game-board { display: grid; grid-template-columns: repeat(20, 1fr); grid-template-rows: repeat(20, 1fr); }
+                .snake-segment { background-color: #000; }
+                .food { background-color: #000; }`,
+            init: () => {
+                const board = document.getElementById('game-board');
+                const scoreSpan = document.getElementById('score');
+                const timerSpan = document.getElementById('timer');
+                const gridSize = 20;
+                let snake = [{x: 10, y: 10}];
+                let food = {};
+                let direction = 'right';
+                let score = 1;
+                let timeLeft = 180;
+                let gameOver = false;
+
+                function placeFood() {
+                    food.x = Math.floor(Math.random() * gridSize) + 1;
+                    food.y = Math.floor(Math.random() * gridSize) + 1;
+                }
+
+                function draw() {
+                    board.innerHTML = '';
+                    snake.forEach(segment => {
+                        const el = document.createElement('div');
+                        el.style.gridRowStart = segment.y;
+                        el.style.gridColumnStart = segment.x;
+                        el.classList.add('snake-segment');
+                        board.appendChild(el);
+                    });
+                    const foodEl = document.createElement('div');
+                    foodEl.style.gridRowStart = food.y;
+                    foodEl.style.gridColumnStart = food.x;
+                    foodEl.classList.add('food');
+                    board.appendChild(foodEl);
+                }
+
+                const keyHandler = e => {
+                    if (e.key === 'ArrowUp' && direction !== 'down') direction = 'up';
+                    if (e.key === 'ArrowDown' && direction !== 'up') direction = 'down';
+                    if (e.key === 'ArrowLeft' && direction !== 'right') direction = 'left';
+                    if (e.key === 'ArrowRight' && direction !== 'left') direction = 'right';
+                };
+                document.addEventListener('keydown', keyHandler);
+                activeListeners.push({ event: 'keydown', handler: keyHandler });
+
+                function update() {
+                    if (gameOver) return;
+                    const head = { ...snake[0] };
+                    if (direction === 'up') head.y--;
+                    if (direction === 'down') head.y++;
+                    if (direction === 'left') head.x--;
+                    if (direction === 'right') head.x++;
+                    snake.unshift(head);
+                    if (head.x === food.x && head.y === food.y) {
+                        score++;
+                        scoreSpan.textContent = score;
+                        placeFood();
+                    } else {
+                        snake.pop();
+                    }
+                    if (head.x < 1 || head.x > gridSize || head.y < 1 || head.y > gridSize || snake.slice(1).some(s => s.x === head.x && s.y === head.y)) {
+                        gameOver = true;
+                        showEndScreen({ title: "¡Has chocado!", subtitle: `Puntuación final: ${score}` });
+                        return;
+                    }
+                    draw();
+                }
+
+                placeFood();
+                const gameLoop = setInterval(update, 150);
+                const timerInterval = setInterval(() => {
+                    if(gameOver) return;
+                    timeLeft--;
+                    timerSpan.textContent = timeLeft;
+                    if (timeLeft <= 0) {
+                        gameOver = true;
+                        showEndScreen({ title: "¡Se acabó el tiempo!", subtitle: `Puntuación final: ${score}` });
+                    }
+                }, 1000);
+                activeIntervals.push(gameLoop, timerInterval);
+            }
+        },
+        {
+            id: 'platformer',
+            title: 'Plataforma Simple',
+            html: `
+                <h1 class="text-2xl font-bold mb-4 absolute top-4">Plataforma Simple</h1>
+                <div id="game-world" class="w-[800px] h-[400px] border-2 border-black relative bg-white overflow-hidden">
+                    <div id="player"></div>
+                    <div id="goal"></div>
+                </div>
+                <p class="mt-4 text-xl">Tiempo: <span id="timer">180</span>s</p>`,
+            css: `
+                #player { width: 30px; height: 30px; background: #000; position: absolute; bottom: 0; left: 10px; }
+                .platform { background: #000; position: absolute; }
+                #goal { width: 40px; height: 40px; background: #555; position: absolute; bottom: 40px; right: 10px; }`,
+            init: () => {
+                const world = document.getElementById('game-world');
+                const player = document.getElementById('player');
+                const goal = document.getElementById('goal');
+                const timerSpan = document.getElementById('timer');
+                let playerX = 10, playerY = 0;
+                let velocityY = 0;
+                const gravity = 0.8;
+                const jumpStrength = 15;
+                let isJumping = false;
+                let timeLeft = 180;
+                const keys = { right: false, left: false };
+                let animationFrameId;
+
+                const platformsData = [
+                    { x: 100, y: 80, w: 100, h: 20 }, { x: 250, y: 150, w: 120, h: 20 },
+                    { x: 400, y: 220, w: 80, h: 20 }, { x: 550, y: 120, w: 150, h: 20 },
+                    { x: 750, y: 0, w: 50, h: 40}
+                ];
+                platformsData.forEach(p => {
+                    const plat = document.createElement('div');
+                    plat.classList.add('platform');
+                    plat.style.cssText = `left:${p.x}px; bottom:${p.y}px; width:${p.w}px; height:${p.h}px;`;
+                    world.appendChild(plat);
+                });
+                const platforms = document.querySelectorAll('.platform');
+
+                const keyHandler = (e, state) => {
+                    if (e.key === 'ArrowLeft') keys.left = state;
+                    if (e.key === 'ArrowRight') keys.right = state;
+                    if (e.key === ' ' && state && !isJumping) {
+                        velocityY = jumpStrength;
+                        isJumping = true;
+                    }
+                };
+                const downHandler = e => keyHandler(e, true);
+                const upHandler = e => keyHandler(e, false);
+                document.addEventListener('keydown', downHandler);
+                document.addEventListener('keyup', upHandler);
+                activeListeners.push({ event: 'keydown', handler: downHandler }, { event: 'keyup', handler: upHandler });
+
+                function gameLoop() {
+                    if (keys.left) playerX -= 5;
+                    if (keys.right) playerX += 5;
+                    if (playerX < 0) playerX = 0;
+                    if (playerX > world.offsetWidth - player.offsetWidth) playerX = world.offsetWidth - player.offsetWidth;
+                    playerY += velocityY;
+                    velocityY -= gravity;
+                    
+                    if (playerY <= 0) { playerY = 0; velocityY = 0; isJumping = false; }
+                    
+                    const pRect = {left: playerX, right: playerX + 30, top: 400 - playerY - 30, bottom: 400 - playerY};
+                    platforms.forEach(plat => {
+                        const platRect = {left: plat.offsetLeft, right: plat.offsetLeft + plat.offsetWidth, top: plat.offsetTop, bottom: plat.offsetTop + plat.offsetHeight};
+                        if ( pRect.right > platRect.left && pRect.left < platRect.right && pRect.bottom >= platRect.top && pRect.top < platRect.bottom && velocityY <= 0) {
+                             playerY = 400 - plat.offsetTop - 30;
+                             velocityY = 0;
+                             isJumping = false;
+                        }
+                    });
+
+                    player.style.left = playerX + 'px';
+                    player.style.bottom = playerY + 'px';
+                    
+                    const gRect = goal.getBoundingClientRect();
+                    const playerDomRect = player.getBoundingClientRect();
+                    if (playerDomRect.right > gRect.left && playerDomRect.left < gRect.right && playerDomRect.bottom > gRect.top && playerDomRect.top < gRect.bottom) {
+                         cancelAnimationFrame(animationFrameId);
+                         showEndScreen({ title: "¡Llegaste a la meta!", subtitle: "¡Felicidades!" });
+                         return;
+                    }
+                    animationFrameId = requestAnimationFrame(gameLoop);
+                }
+                activeAnimationFrames.push(animationFrameId);
+
+                const timerInterval = setInterval(() => { 
+                    timeLeft--; 
+                    timerSpan.textContent = timeLeft; 
+                    if (timeLeft <= 0) {
+                        cancelAnimationFrame(animationFrameId);
+                        showEndScreen({ title: "¡Se acabó el tiempo!", subtitle: "No llegaste a la meta." });
+                    }
+                }, 1000);
+                activeIntervals.push(timerInterval);
+                gameLoop();
+            }
+        },
+    ];
+
+    // --- LÓGICA DE LA CONSOLA ---
+    const gameMenu = document.getElementById('game-menu');
+    const gameContainer = document.getElementById('game-container');
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const gameStyles = document.getElementById('game-styles');
+
+    let currentGame = null;
+    let activeIntervals = [];
+    let activeListeners = [];
+    let activeAnimationFrames = [];
+    let inactivityTimer = null;
+
+    // Función para reiniciar el juego actual
+    function restartCurrentGame() {
+        if (currentGame) {
+            loadGame(currentGame);
+        }
+    }
+
+    // Reinicia el temporizador de inactividad
+    function resetInactivityTimer() {
+        clearTimeout(inactivityTimer);
+        inactivityTimer = setTimeout(restartCurrentGame, 30000); // 30 segundos
+    }
+
+    // Muestra la pantalla de fin de juego
+    function showEndScreen(message) {
+        cleanup();
+        gameContainer.innerHTML = `
+            <div class="text-center p-8">
+                <h2 class="text-3xl font-bold">${message.title}</h2>
+                <p class="text-xl mt-2">${message.subtitle}</p>
+                <button id="play-again-button" class="mt-6 bg-black text-white px-6 py-2 rounded hover:bg-gray-700 transition-colors">Jugar de Nuevo</button>
+            </div>
+        `;
+        document.getElementById('play-again-button').onclick = restartCurrentGame;
+    }
+
+    // Función para limpiar el estado del juego anterior
+    function cleanup() {
+        activeIntervals.forEach(clearInterval);
+        activeAnimationFrames.forEach(cancelAnimationFrame);
+        activeListeners.forEach(l => document.removeEventListener(l.event, l.handler));
+        
+        document.removeEventListener('mousemove', resetInactivityTimer);
+        document.removeEventListener('keydown', resetInactivityTimer);
+        document.removeEventListener('click', resetInactivityTimer);
+        clearTimeout(inactivityTimer);
+
+        activeIntervals = [];
+        activeListeners = [];
+        activeAnimationFrames = [];
+        gameContainer.innerHTML = '';
+        gameStyles.innerHTML = '';
+    }
+
+    // Función para cargar un juego
+    function loadGame(game) {
+        cleanup();
+        currentGame = game;
+        welcomeScreen.style.display = 'none';
+        gameContainer.style.display = 'flex';
+        
+        gameContainer.innerHTML = game.html;
+        gameStyles.innerHTML = `#game-container ${game.css}`;
+
+        const restartButton = document.createElement('button');
+        restartButton.textContent = 'Reiniciar';
+        restartButton.className = 'absolute bottom-4 right-4 bg-black text-white px-3 py-1 rounded hover:bg-gray-700 transition-colors z-10';
+        restartButton.onclick = restartCurrentGame;
+        gameContainer.appendChild(restartButton);
+
+        document.addEventListener('mousemove', resetInactivityTimer);
+        document.addEventListener('keydown', resetInactivityTimer);
+        document.addEventListener('click', resetInactivityTimer);
+        resetInactivityTimer();
+
+        game.init();
+    }
+
+    // Generar el menú de juegos
+    games.forEach(game => {
+        const button = document.createElement('button');
+        button.textContent = game.title;
+        button.className = 'w-full text-left px-4 py-2 rounded-md hover:bg-gray-700 focus:bg-purple-600 focus:outline-none transition-colors duration-200';
+        button.onclick = () => {
+            document.querySelectorAll('#game-menu button').forEach(btn => btn.classList.remove('bg-purple-600'));
+            button.classList.add('bg-purple-600');
+            loadGame(game);
+        };
+        gameMenu.appendChild(button);
+    });
+
     </script>
 </body>
 </html>
