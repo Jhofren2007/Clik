@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Juego de Reflejos</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #fff;
+            color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            flex-direction: column;
+        }
+        #game-area {
+            width: 500px;
+            height: 500px;
+            border: 2px solid #000;
+            position: relative;
+            cursor: crosshair;
+        }
+        #target {
+            width: 50px;
+            height: 50px;
+            background-color: #000;
+            border-radius: 50%;
+            position: absolute;
+            cursor: pointer;
+        }
+        #info {
+            margin-top: 20px;
+            font-size: 1.5em;
+        }
+    </style>
+</head>
+<body>
+    <h1>Juego de Reflejos</h1>
+    <div id="game-area">
+        <div id="target"></div>
+    </div>
+    <div id="info">
+        Tiempo: <span id="time">60</span>s | Aciertos: <span id="score">0</span>
+    </div>
+
+    <script>
+        const gameArea = document.getElementById('game-area');
+        const target = document.getElementById('target');
+        const timeLeftSpan = document.getElementById('time');
+        const scoreSpan = document.getElementById('score');
+
+        let score = 0;
+        let timeLeft = 60;
+
+        function moveTarget() {
+            const maxX = gameArea.clientWidth - target.clientWidth;
+            const maxY = gameArea.clientHeight - target.clientHeight;
+            const randomX = Math.floor(Math.random() * maxX);
+            const randomY = Math.floor(Math.random() * maxY);
+            target.style.left = randomX + 'px';
+            target.style.top = randomY + 'px';
+        }
+
+        target.addEventListener('click', () => {
+            score++;
+            scoreSpan.textContent = score;
+            moveTarget();
+        });
+
+        const timer = setInterval(() => {
+            timeLeft--;
+            timeLeftSpan.textContent = timeLeft;
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                alert('¡Juego terminado! Has acertado ' + score + ' clics.');
+                target.style.display = 'none';
+            }
+        }, 1000);
+
+        moveTarget();
+    </script>
+</body>
+</html>
